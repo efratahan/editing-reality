@@ -14,6 +14,14 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px s
 .layers button{font:13px system-ui;padding:5px 11px;border-radius:6px;border:1px solid #4d5a52;background:transparent;color:var(--ink);cursor:pointer}
 .layers button[aria-pressed="true"]{background:var(--on);border-color:var(--on)}
 .layers button:focus-visible{outline:2px solid #7fb898;outline-offset:2px}
+@media (max-width:700px){
+.top{top:auto;bottom:84px}
+.box{pointer-events:auto;position:relative;padding-right:52px;cursor:pointer;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;box-sizing:border-box;padding-bottom:0;border-bottom:6px solid transparent;background-clip:border-box}
+.box.open{display:block;-webkit-line-clamp:unset;max-height:60vh;overflow:auto}
+.box::after{content:"more ▾";position:absolute;right:8px;top:6px;color:var(--dim);font-size:12px}
+.box.open::after{content:"less ▴"}
+.layers{bottom:44px}
+}
 </style></head>
 <body>
 <div id="view"></div>
@@ -24,12 +32,16 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px s
   <button id="lBoth" aria-pressed="true">both</button>
 </div>
 <div class="hint">drag to turn · scroll to move in and out · right-drag to slide</div>
+<script>try{if(matchMedia("(pointer:coarse)").matches)document.querySelector(".hint").textContent="drag to turn · pinch to zoom · two fingers to slide";
+document.getElementById("msg").addEventListener("click",function(){this.classList.toggle("open");});}catch(e){}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import * as GaussianSplats3D from 'https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.6/build/gaussian-splats-3d.module.js';
 const msg=document.getElementById('msg');
 const scene=new URLSearchParams(location.search).get('s')||'scan';
+
+// the big model's points: 'KPTS', count, int16 xyz in mm (editor frame), rgb bytes
 async function loadPoints(url){
   const ab=await fetch(url).then(r=>{if(!r.ok)throw new Error(url+' '+r.status);return r.arrayBuffer();});
   const dv=new DataView(ab);const n=dv.getUint32(4,true);
@@ -39,6 +51,7 @@ async function loadPoints(url){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
   return new THREE.Points(g,new THREE.PointsMaterial({size:0.012,vertexColors:true}));
 }
+
 try{
   const man=await fetch(`splat_${scene}.json`,{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('no scene '+scene);return r.json();});
   msg.innerHTML=`<b>${man.title}</b> · loading ${man.gaussians.toLocaleString()} gaussians…`;
@@ -48,6 +61,7 @@ try{
   const three=new THREE.Scene();
   let pts=null;
   if(man.points){pts=await loadPoints(man.points);three.add(pts);}
+  // miniature surfaces standing in where the video did not see enough
   let fills=null;const fillMats=[];
   if(man.fills){fills=new THREE.Group();
     for(const f of man.fills){const q=f.quad;
@@ -58,6 +72,7 @@ try{
       const mat=new THREE.MeshBasicMaterial({color:own.clone(),side:THREE.DoubleSide,polygonOffset:!!man.mesh,polygonOffsetFactor:12,polygonOffsetUnits:40});
       fillMats.push([mat,own,flag,f.grade]);fills.add(new THREE.Mesh(g,mat));}
     three.add(fills);}
+  // the photo-textured scan mesh: the base under the splat, and the surface wherever the splat was dropped
   let base=fills;
   if(man.mesh){
     const [ab,tex]=await Promise.all([fetch(man.mesh.geometry).then(r=>{if(!r.ok)throw new Error(man.mesh.geometry+' '+r.status);return r.arrayBuffer();}),
@@ -90,7 +105,7 @@ try{
     document.getElementById('lSplat').onclick=()=>set('splat');
     document.getElementById('lPts').onclick=()=>set('pts');
     document.getElementById('lBoth').onclick=()=>set('both');
-    if(base)set('splat');                       
+    if(base)set('splat');                       // the clean view first; scan points are one click away
   }
 }catch(e){msg.textContent='The splat did not load ('+e.message+'). Reload to try again.';console.error(e);}
 </script>

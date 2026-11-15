@@ -1777,6 +1777,38 @@ function openGrid(){
 })();
 addEventListener('load',()=>{try{if(!window._gridPicked)openGrid();}catch(e){}});
 (function(){
+ const st=document.createElement('style');
+ st.textContent='@media (max-width:700px){'
+  +'header{padding:6px 12px}header h1{font-size:14px}header p{display:none}'
+  +'.fold>*:not(:first-child){display:none!important}'
+  +'.foldable>:first-child{cursor:pointer;user-select:none}'
+  +'#planKey{padding:7px 10px!important}'
+  +'#poolList{top:54px!important;left:12px!important;right:auto!important;min-width:0!important;max-width:calc(100vw - 24px);max-height:62vh;overflow:auto}'
+  +'#edHelpTxt,#edMoveTxt{display:none!important}'
+  +'#hint{font-size:11px;max-width:calc(100% - 160px)}'
+  +'#tGrid{width:auto!important;padding:0 11px!important;font-size:13px!important}}';
+ document.head.appendChild(st);
+ const phone=()=>matchMedia('(max-width:700px)').matches;
+ function foldable(el){
+  if(!el||el.dataset.fold)return;el.dataset.fold='1';el.classList.add('foldable');
+  const mark=()=>{const t=el.firstElementChild;if(!t)return;let m=t.querySelector('.foldMark');
+   if(!m){m=document.createElement('span');m.className='foldMark';m.style.cssText='margin-left:6px;color:#a39a8c';t.appendChild(m);}
+   m.textContent=phone()?(el.classList.contains('fold')?' ▸':' ▾'):'';};
+  if(phone())el.classList.add('fold');mark();
+  el.addEventListener('click',e=>{const t=el.firstElementChild;if(phone()&&t&&t.contains(e.target)){el.classList.toggle('fold');mark();e.stopPropagation();}});
+  new MutationObserver(()=>{const t=el.firstElementChild;if(t&&!t.querySelector('.foldMark'))mark();}).observe(el,{childList:true});
+ }
+ const tick=()=>{
+  foldable(document.getElementById('planKey'));foldable(document.getElementById('poolList'));
+  const g=document.getElementById('tGrid');if(g){const want=phone()?'← parts':'▦';if(g.textContent!==want)g.textContent=want;}
+  if(typeof ED!=='undefined'&&ED.tagL){const sh=phone();
+   const L=sh?'clean model':'clean model — double-tap an object to select it · drag it to move',
+         R=sh?'miniature':'miniature — double-tap to select · drag it to move · drag elsewhere to turn';
+   if(ED.tagL.textContent!==L)ED.tagL.textContent=L;if(ED.tagR.textContent!==R)ED.tagR.textContent=R;}
+ };
+ setInterval(tick,400);addEventListener('resize',tick);
+})();
+(function(){
  const b=document.createElement('button');
  b.id='tParts'; b.title='parts: floorplan \u2192 miniature \u2192 big model';
  b.textContent='\u229e';
@@ -1862,8 +1894,8 @@ const ED={sel:null,selWall:null,hidden:[],snap:null,meshSnap:null,card:null,tagL
   +'<div style="display:flex;gap:4px;margin-top:6px;align-items:center">'
   +'<button id=edML disabled>◀</button><button id=edMU disabled>▲</button>'
   +'<button id=edMD disabled>▼</button><button id=edMR disabled>▶</button>'
-  +'<span style="color:#8d8678;font-size:11px;margin-left:6px">move 5 cm · a wall carries its furniture</span></div>'
-  +'<div style="color:#8d8678;font-size:11px;margin-top:8px;line-height:1.8">double-tap selects · drag the selected object to move it · '
+  +'<span id=edMoveTxt style="color:#8d8678;font-size:11px;margin-left:6px">move 5 cm · a wall carries its furniture</span></div>'
+  +'<div id=edHelpTxt style="color:#8d8678;font-size:11px;margin-top:8px;line-height:1.8">double-tap selects · drag the selected object to move it · '
   +'the arrows move it 5 cm<br>drag anywhere else to turn the view · Esc or ↺ reset room undoes</div>';
  V.appendChild(ED.card);
  ED.card.querySelectorAll('button').forEach(b=>b.style.cssText=
