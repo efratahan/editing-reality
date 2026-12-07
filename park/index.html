@@ -203,7 +203,7 @@ function selCard(){if(MODE!=='edit'||SEL<0){sel.style.display='none';return}
  const o=S.objects[SEL];const sz=o.kind==='tree'?`crown ${(2*o.r).toFixed(1)} m across · ${o.top.toFixed(1)} m tall`:`${o.sx.toFixed(1)} × ${o.sy.toFixed(1)} × ${o.sz.toFixed(1)} m`;
  sel.innerHTML=`<b>${NAME[o.kind]||o.kind}</b><div style="color:#a39a8c">${sz}</div><div class=row><button class=btn id=sDel>delete</button><button class=btn id=sRes>put back</button></div>`;
  sel.style.display='block';$('sDel').onclick=()=>{o.dead=true;SEL=-1;refresh()};$('sRes').onclick=()=>{o.x=o.x0;o.y=o.y0;refresh()}}
-function refresh(){syncMini();if(pc.style.display!=='none')drawPlan();selCard()}
+function refresh(){syncMini();{const g=SEL>=0&&cleanOf[SEL];selBox.visible=!!(g&&MODE==='edit'&&g.visible);if(selBox.visible)selBox.setFromObject(g)}if(pc.style.display!=='none')drawPlan();selCard()}
 function camTo(x,y,z,dist,yaw,pitch){const t=W3(x,y,z);ctl.target.copy(t);
  cam.position.set(t.x+dist*Math.cos(pitch)*Math.sin(yaw),t.y+dist*Math.sin(pitch),t.z+dist*Math.cos(pitch)*Math.cos(yaw));ctl.update()}
 const C0=[(lo[0]+OW*cell/2),(lo[1]+OH*cell/2)];
@@ -254,7 +254,8 @@ function buildClean(o){
  }else{body.add(mesh(new THREE.CylinderGeometry(Math.min(D,0.6)/2,Math.min(D,0.6)/2,Math.min(o.sz,1),14),STD(col,0.8),0,Math.min(o.sz,1)/2,0))}
  g.position.copy(W3(o.x,o.y,o.z0));return g}
 clean.add(plazaMesh(new THREE.MeshStandardMaterial({color:rgbC(PZ.color),roughness:.85,polygonOffset:true,polygonOffsetFactor:-2})));
-S.objects.forEach(o=>{const g=buildClean(o);clean.add(g);cleanOf[o.id]=g});
+S.objects.forEach(o=>{const g=buildClean(o);g.userData.id=o.id;clean.add(g);cleanOf[o.id]=g});
+const selBox=new THREE.BoxHelper(undefined,0xffb347);selBox.visible=false;scene.add(selBox);
 const wed=new THREE.Group();scene.add(wed);const WS=S.style;
 const white=STD(0xfbf8f2,0.7),dark=STD(0x2b2d33,0.6,0.2),cloth=STD(0xfffdf8,0.95),accent=STD(0x2f6f9f,0.6),green=STD(0x6f8c55,0.9),steel=STD(0x9aa0a6,0.4,0.6);
 const chair=(x,z,rot)=>{const h=new THREE.Group();h.position.set(x,0,z);h.rotation.y=rot;
@@ -292,8 +293,8 @@ function layout(){const r=$('view').getBoundingClientRect();
 function setMode(m){MODE=m;$('grid').style.display=m==='grid'?'flex':'none';show('');SEL=-1;
  const narrowEdit=m==='edit'&&$('view').getBoundingClientRect().width<=700;
  pc.style.display=(m==='plan'||m==='edit')?'block':'none';cv.style.display=(m==='plan'||narrowEdit)?'none':'block';
- const CL=(m==='clean'||m==='style');clean.visible=CL;wed.visible=(m==='style');hemiC.intensity=CL?1.0:0;sunC.intensity=CL?1.05:0;hemiM.intensity=CL?0:0.7;sun.intensity=CL?0:0.75;
- scene.background=CL?SKY:DARK;cloud.visible=(m==='big');path.visible=(m==='big');mini.visible=(m==='mini'||m==='edit');plate.visible=(m==='mini'||m==='edit');photoPlate.visible=false;
+ const CL=(m==='clean'||m==='style'||m==='edit');clean.visible=CL;wed.visible=(m==='style');hemiC.intensity=CL?1.0:0;sunC.intensity=CL?1.05:0;hemiM.intensity=CL?0:0.7;sun.intensity=CL?0:0.75;
+ scene.background=CL?SKY:DARK;cloud.visible=(m==='big');path.visible=(m==='big');mini.visible=(m==='mini');plate.visible=(m==='mini');photoPlate.visible=false;
  $('hint').style.display=(m==='plan'||m==='edit')?'none':'';
  if(m==='plan'){buttons([['the walk',true,b=>{b.classList.toggle('on');SHOWPATH=!SHOWPATH;drawPlan()}]]);
   show(`<h3>Site plan</h3><p>The ground as seen from above, with what the video found on it: trees as crowns, the paved plaza with its bar counter, benches, picnic tables, the huts and the car. The red line is the walk.</p><p>The ground the video covered spans ${EXT?((EXT[2]-EXT[0]).toFixed(0)+' \u00d7 '+(EXT[3]-EXT[1]).toFixed(0)+' m'):''}; the walk is ${WALK.toFixed(0)} m. Sizes are in metres; scroll to zoom in for each object\u2019s label.</p><p class=lim>Object boxes are axis-aligned: their sizes are measured, their turn on the ground is not. A box measures only what the camera saw: the car was seen from behind, so its box is shorter than the car. Tap this title to fold or open the panel.</p>`);if(innerWidth>700){const h=panel.querySelector('h3');if(h)h.click()}}
@@ -302,7 +303,7 @@ function setMode(m){MODE=m;$('grid').style.display=m==='grid'?'flex':'none';show
  if(m==='big'){BIGVIEW='mesh';buttons([['mesh',true,b=>{BIGVIEW='mesh';[...tog.children].forEach(x=>x.classList.toggle('on',x.textContent==='mesh'));bigShow()}],['points',false,b=>{BIGVIEW='points';[...tog.children].forEach(x=>x.classList.toggle('on',x.textContent==='points'));bigShow()}],['the walk',true,b=>{b.classList.toggle('on');path.visible=b.classList.contains('on')}]]);camTo(C0[0]-10,C0[1]-2,1,46,-0.9,0.42);
   show(`<h3>Big model</h3><p>Every frame’s depth, fused into one coloured surface. Around the plaza, a few still photos taken there are fused in too: sharper, and from angles the walk did not take. Switch to points to see the raw depth. Nothing is added: what you see is only what the cameras saw.</p>`)}
  if(m==='edit'){buttons([['put everything back',false,()=>{S.objects.forEach(o=>{o.x=o.x0;o.y=o.y0;o.dead=false});SEL=-1;refresh()}]]);camTo(C0[0]-8,C0[1],0,58,-0.6,0.62);
-  show(`<h3>Edit site</h3><p>Drag an object on the plan and it moves in 3D too. Click one to select it, then delete it.</p>`)}
+  show(`<h3>Edit site</h3><p>Editing happens on the clean site. Drag an object on the plan and it moves on the clean site too; click one, on the plan or in 3D, to select it, then press Delete.</p>`)}
  if(m==='clean'){buttons([]);camTo(C0[0]-6,C0[1]+2,1,52,-0.7,0.45);
   show(`<h3>Clean site</h3><p>The miniature finished as a place. Every colour is measured in the video: the ground follows its measured height and is sorted into grass, dirt and paving, each painted with its own measured colour; the paved plaza sits at its measured level, below the field; every tree crown, trunk and object carries the colour the camera saw on it, and the sky light is the sky in the frames.</p><p class=lim>The sun’s direction is set, not measured. The car is drawn at its maker’s size, on its measured spot.</p>`)}
  if(m==='style'){buttons([['event',true,b=>{b.classList.toggle('on');wed.visible=b.classList.contains('on')}],['stage',false,()=>camTo(WS.ceremony.x+1,WS.ceremony.y,1,17,-Math.PI/2+0.45,0.3)],['catering',false,()=>camTo(WS.reception.x,WS.reception.y,1,13,0.6,0.42)],['whole site',false,()=>camTo(C0[0]-6,C0[1]+2,1,52,-0.7,0.45)]]);
@@ -331,7 +332,7 @@ const ray=new THREE.Raycaster();let down=null;
 cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
 cv.addEventListener('pointerup',e=>{if(!down||MODE!=='edit')return;if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
  const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
- const h=ray.intersectObjects(mini.children,true)[0];let id=-1;if(h){let g=h.object;while(g&&g.userData.id===undefined)g=g.parent;if(g)id=g.userData.id}
+ const h=ray.intersectObjects(clean.children,true).filter(h=>{let g=h.object;while(g&&g.userData.id===undefined)g=g.parent;return g&&g.visible})[0];let id=-1;if(h){let g=h.object;while(g&&g.userData.id===undefined)g=g.parent;if(g)id=g.userData.id}
  SEL=id;refresh()});
 addEventListener('keydown',e=>{if(MODE==='edit'&&SEL>=0&&(e.key==='Delete'||e.key==='Backspace')){S.objects[SEL].dead=true;SEL=-1;refresh()}
  if(MODE==='edit'&&e.key==='Escape'){SEL=-1;refresh()}});
@@ -342,10 +343,10 @@ const HOW=[
  ['Big model','Every frame’s depth fused into one coloured surface (a TSDF mesh), with the photos of the plaza fused in where they overlap the walk. Nothing is added.'],
  ['Clean site','The miniature finished as a place, each surface in the colour measured for it in the video.'],
  ['Style','A company event laid out on the clean site, on ground chosen from the measurements: the most open spot without a crown above it for the stage, the paved plaza, around its bar counter, for the catering.'],
- ['Edit','The plan, the miniature and the clean site read one scene description: drag an object on the plan and it moves in 3D; delete it and it is gone from all of them.'],
+ ['Edit','Editing happens on the clean site. The plan, the miniature and the clean site read one scene description: drag an object on the plan and it moves on the clean site; delete it and it is gone from all of them.'],
  ['What it does not do yet','The walk does not close on itself, so the car, seen again on the way back, lands in a second place; only its first sighting is kept. Neighbouring trees can merge into one crown. Object boxes carry their size but not their turn.']];
 const tiles=[['plan','site plan','the ground from above, with what stands on it'],['mini','miniature','clean measured shapes: the geometry to edit'],
- ['big','big model','the video’s depth fused into one coloured surface'],['clean','clean site','the miniature finished, in the colours measured in the video'],['style','style: a company event','an event laid out on the clean site'],['edit','edit site','drag an object on the plan; delete one']];
+ ['big','big model','the video’s depth fused into one coloured surface'],['clean','clean site','the miniature finished, in the colours measured in the video'],['style','style: a company event','an event laid out on the clean site'],['edit','edit site','move or delete objects on the clean site']];
 function renderThumb(m){setMode(m);layout();for(let i=0;i<3;i++)ctl.update();R.render(scene,cam);
  if(m==='plan'){const t=document.createElement('canvas');const q=Math.min(pc.width,pc.height);t.width=t.height=q;
   t.getContext('2d').drawImage(pc,(pc.width-q)/2-q*0.15,(pc.height-q)/2,q,q,0,0,q,q);return t.toDataURL('image/jpeg',0.8)}return cv.toDataURL('image/jpeg',0.8)}
@@ -353,7 +354,7 @@ function openGrid(){
  const g=$('grid');
  if(!g.dataset.built){
   const th={};const view=$('view');
-  ['plan','mini','big','clean','style'].forEach(m=>{th[m]=renderThumb(m)});th.edit=th.mini;
+  ['plan','mini','big','clean','style'].forEach(m=>{th[m]=renderThumb(m)});th.edit=th.clean;
   g.innerHTML=`<div class=gt>the park, in parts</div><div class=gs>one phone video → site plan → miniature → big model → clean site → style → edit. Click a part.</div><div id=tiles></div><button id=howbtn aria-expanded=false>how it was built ↓</button><div id=how hidden></div>`;
   tiles.forEach(([m,nm,ln])=>{const b=document.createElement('button');b.className='tile';
    b.innerHTML=`<div class=im style="background-image:url(${th[m]})"></div><div class=nm>${nm}</div><div class=ln>${ln}</div>`;b.onclick=()=>setMode(m);$('tiles').appendChild(b)});
