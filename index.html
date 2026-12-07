@@ -16,6 +16,7 @@ html,body{height:100%;overscroll-behavior:none}canvas{touch-action:none;overscro
 header{padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--edge);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 header h1{font-size:16px;font-weight:600;margin:0}header .scene{color:var(--accent);font-weight:600}
 header p{margin:0;color:var(--muted);font-size:12.5px}
+header nav{margin-left:auto;display:flex;gap:2px;background:var(--bg);border:1px solid var(--edge);border-radius:7px;padding:2px;align-self:center}header nav a{color:var(--muted);text-decoration:none;font-size:12.5px;padding:3px 10px;border-radius:5px}header nav a.on{background:var(--edge);color:var(--text)}header nav a:hover,header nav a:focus-visible{color:var(--text)}
 #chips{display:flex;gap:6px;overflow-x:auto;padding:7px 14px;background:var(--panel);border-bottom:1px solid var(--edge);flex:none}
 .chip{display:flex;align-items:center;gap:6px;flex:none;cursor:pointer;background:#2a2620;border:1px solid var(--edge);color:var(--text);border-radius:14px;padding:3px 11px;font:12px inherit}
 .chip:hover{background:#332e26}.chip.dead{opacity:.4;text-decoration:line-through}.chip.nogeom{opacity:.35;cursor:not-allowed;border-style:dashed}
@@ -30,7 +31,7 @@ header p{margin:0;color:var(--muted);font-size:12.5px}
 </style>
 <div id=app>
 <header><h1>Editing Reality — <span class=scene>a room from one phone video</span></h1>
-<p>Efrat Dahan · worked example: a kitchen, from one 93-second handheld video</p></header>
+<p>Efrat Dahan · worked example: a kitchen, from one 93-second handheld video</p><nav aria-label="scenes"><a class=on aria-current=page>Kitchen</a><a href="park/index.html">Woodland park</a></nav></header>
 <div id=chips style="display:none"></div>
 <div id=view><div id=hint>drag to turn · scroll to move in and out · right-drag to slide · click object = delete/restore</div>
 <script>
