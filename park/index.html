@@ -44,7 +44,7 @@ header h1 a.home{color:inherit;text-decoration:none}header h1 a.home:hover,heade
 .tile:hover .im{border-color:var(--accent)}
 .tile .nm{font:600 13.5px system-ui;color:var(--text)}
 .tile .ln{font-size:12px;color:var(--muted);line-height:1.35}
-#how{max-width:620px;width:100%;display:flex;flex-direction:column;gap:12px;margin-top:6px}
+#howbtn{background:none;border:0;font:13px system-ui;color:#e8c37a;cursor:pointer;padding:6px 10px;margin-top:6px}#howbtn:hover,#howbtn:focus-visible{color:#ffd79a}#how[hidden]{display:none}#how{max-width:620px;width:100%;display:flex;flex-direction:column;gap:12px;margin-top:6px}
 #how h4{margin:0 0 3px;font:600 14px system-ui;color:#f2c178}
 #how p{margin:0;font-size:13px;color:#cfc8bb;max-width:65ch}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);z-index:50;background:var(--bg)}
@@ -354,10 +354,11 @@ function openGrid(){
  if(!g.dataset.built){
   const th={};const view=$('view');
   ['plan','mini','big','clean','style'].forEach(m=>{th[m]=renderThumb(m)});th.edit=th.mini;
-  g.innerHTML=`<div class=gt>the park, in parts</div><div class=gs>one phone video → site plan → miniature → big model → clean site → style → edit. Click a part.</div><div id=tiles></div><div id=how></div>`;
+  g.innerHTML=`<div class=gt>the park, in parts</div><div class=gs>one phone video → site plan → miniature → big model → clean site → style → edit. Click a part.</div><div id=tiles></div><button id=howbtn aria-expanded=false>how it was built ↓</button><div id=how hidden></div>`;
   tiles.forEach(([m,nm,ln])=>{const b=document.createElement('button');b.className='tile';
    b.innerHTML=`<div class=im style="background-image:url(${th[m]})"></div><div class=nm>${nm}</div><div class=ln>${ln}</div>`;b.onclick=()=>setMode(m);$('tiles').appendChild(b)});
   $('how').innerHTML=HOW.map(([h,p])=>`<div><h4>${h}</h4><p>${p}</p></div>`).join('');
+  $('howbtn').onclick=()=>{const h=$('how'),on=h.hidden;h.hidden=!on;$('howbtn').setAttribute('aria-expanded',on);$('howbtn').textContent=on?'how it was built ↑':'how it was built ↓'};
   g.dataset.built=1}
  setMode('grid')}
 $('back').onclick=openGrid;
